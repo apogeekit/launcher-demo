@@ -22,7 +22,7 @@ test('rejects missing fields and remote or traversing logo paths', () => {
   for (const logo of ['//evil.example/logo.svg', '/../logo.svg', 'https://evil.example/logo.svg'])
     expect(() => parseProviders([{ ...source[0], logo }])).toThrow()
 })
-test('invite requirements accept only booleans, not truthy strings', () => {
-  for (const requiresInvite of ['false', 'true', 1, null])
-    expect(() => parseProviders([{ ...source[0], requiresInvite }])).toThrow('requiresInvite must be a boolean')
+test('Spaces support accepts only booleans', () => {
+  for (const supportsSpaces of ['false', 'true', 1, null])
+    expect(() => parseProviders([{ ...source[0], supportsSpaces }])).toThrow('supportsSpaces must be a boolean')
 })
