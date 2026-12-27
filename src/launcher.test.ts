@@ -185,13 +185,9 @@ test.each(['default', 'example-app', 'example-app-dark'])(
       .filter(provider => provider.enabled && (appId === 'default' || provider.id !== 'bluesky'))
       .map(provider => provider.id)
       .sort()
-    expect(visibleProviders(page).sort()).toEqual(
-      expected.filter(id => !providerSource.find(provider => provider.id === id)!.requiresInvite),
-    )
-    page.querySelector<HTMLButtonElement>('.provider-toggle')!.click()
-    choose(page, 'provider-invites', 'all')
     expect(visibleProviders(page).sort()).toEqual(expected)
-    choose(page, 'provider-invites', 'required')
+    region(page, 'European Union')
+    expect(visibleProviders(page)).toEqual(['eurosky', 'margin-cafe', 'npmx'])
     page.querySelector<HTMLButtonElement>('.clear-filters')!.click()
     choose(page, 'provider-sort', 'za')
     expect(visibleProviders(page).sort()).toEqual(expected)
@@ -209,8 +205,8 @@ test.each(['default', 'example-app', 'example-app-dark'])(
 test('allowlists constrain region choices and cannot enable a disabled provider', async () => {
   const app = apps.find(app => app.id === 'example-app')!
   const original = app.providerAllowlist
-  app.providerAllowlist = ['eurosky', 'witchcraft-systems']
-  const provider = providerSource.find(provider => provider.id === 'witchcraft-systems')!
+  app.providerAllowlist = ['eurosky', 'spark']
+  const provider = providerSource.find(provider => provider.id === 'spark')!
   const enabled = provider.enabled
   provider.enabled = false
   try {
@@ -249,48 +245,33 @@ test('provider sorting defaults to A–Z and offers only alphabetical orders', a
   expect(visibleProviders(page)).toEqual(alphabetical)
 })
 
-test('multiple regions combine with invite requirements and clear filters recovers empty results', async () => {
+test('regions combine and clearing filters restores all eligible providers after an empty result', async () => {
   const page = root()
   dispose = await launch(page, result(null))
   page.querySelector<HTMLButtonElement>('button')!.click()
   expect(page.querySelector<HTMLElement>('.provider-controls')!.hidden).toBe(true)
-  expect(visibleProviders(page)).toEqual(
-    providerSource
-      .filter(provider => provider.enabled && !provider.requiresInvite)
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(provider => provider.id),
-  )
+  const all = providerSource
+    .filter(provider => provider.enabled)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(provider => provider.id)
+  expect(visibleProviders(page)).toEqual(all)
   choose(page, 'provider-invites', 'all')
   region(page, 'European Union')
-  region(page, 'Canada')
-  expect(visibleProviders(page)).toEqual(['eurosky', 'margin-cafe', 'northsky', 'npmx', 'tangled', 'w-social'])
-  choose(page, 'provider-invites', 'required')
-  expect(visibleProviders(page)).toEqual(['northsky', 'w-social'])
+  expect(visibleProviders(page)).toEqual(['eurosky', 'margin-cafe', 'npmx'])
+  region(page, 'United States')
+  expect(visibleProviders(page)).toEqual(all)
+  region(page, 'United States')
   choose(page, 'provider-invites', 'none')
-  expect(visibleProviders(page)).toEqual(['eurosky', 'margin-cafe', 'npmx', 'tangled'])
+  expect(visibleProviders(page)).toEqual(['eurosky', 'margin-cafe', 'npmx'])
   page.querySelector<HTMLButtonElement>('.provider-toggle')!.click()
   expect(page.querySelector<HTMLElement>('.provider-controls')!.hidden).toBe(true)
-  region(page, 'European Union')
+  choose(page, 'provider-invites', 'required')
   expect(visibleProviders(page)).toEqual([])
   expect(page.querySelector<HTMLElement>('.provider-empty')!.hidden).toBe(false)
   choose(page, 'provider-sort', 'za')
   page.querySelector<HTMLButtonElement>('.provider-toggle')!.click()
   page.querySelector<HTMLButtonElement>('.clear-filters')!.click()
-  expect(visibleProviders(page)).toEqual([
-    'witchcraft-systems',
-    'w-social',
-    'tophhie-social',
-    'tangled',
-    'spark',
-    'selfhosted-social',
-    'pckt',
-    'npmx',
-    'northsky',
-    'margin-cafe',
-    'eurosky',
-    'bluesky',
-    'blacksky',
-  ])
+  expect(visibleProviders(page)).toEqual([...all].reverse())
   expect(page.querySelector<HTMLElement>('.provider-empty')!.hidden).toBe(true)
   expect(page.querySelector<HTMLButtonElement>('.provider-toggle')!.getAttribute('aria-expanded')).toBe('false')
   expect(page.querySelector<HTMLElement>('[role="status"]')!.hidden).toBe(true)
@@ -310,7 +291,7 @@ test('failed signup preserves alphabetical sorting and filtered choices', async 
   choose(page, 'provider-sort', 'za')
   region(page, 'European Union')
   choose(page, 'provider-invites', 'none')
-  expect(visibleProviders(page)).toEqual(['tangled', 'npmx', 'margin-cafe', 'eurosky'])
+  expect(visibleProviders(page)).toEqual(['npmx', 'margin-cafe', 'eurosky'])
   page.querySelector<HTMLButtonElement>('.provider:not([hidden])')!.click()
   expect(
     [...page.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].every(
@@ -319,7 +300,7 @@ test('failed signup preserves alphabetical sorting and filtered choices', async 
   ).toBe(true)
   await vi.waitFor(() => expect(page.dataset.view).toBe('error'))
   page.querySelector<HTMLButtonElement>('button')!.click()
-  expect(visibleProviders(page)).toEqual(['tangled', 'npmx', 'margin-cafe', 'eurosky'])
+  expect(visibleProviders(page)).toEqual(['npmx', 'margin-cafe', 'eurosky'])
   expect(page.querySelector<HTMLSelectElement>('#provider-sort')!.value).toBe('za')
   expect(page.querySelector<HTMLSelectElement>('#provider-sort')!.disabled).toBe(false)
 })
